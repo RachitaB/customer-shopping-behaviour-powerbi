@@ -43,4 +43,4 @@ Totals: $233,081 sales, $59.76 average purchase, 3.75 average rating.
 | Fall sales are highest ($60,018), Summer lowest ($55,777). | Fall has the highest average purchase ($61.56). This is not a time trend. | Test a Summer promotion. |
 
 ## Business Impact
-The dashboard helps managers choose products to prioritise, spot gaps in the loyalty programme and design tests. No business impact has been measured yet.
+The dashboard helps managers choose products to prioritise, spot gaps in the loyalty programme and design tests.
