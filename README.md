@@ -7,7 +7,7 @@
 Which customers and products drive sales, and where could a retailer improve loyalty and offers?
 
 ## Data Source
-`Dataset/shopping_behavior.csv`: the file supplied for this project (ihttps://www.kaggle.com/datasets/wardabilal/customer-shopping-behaviour-analysis). 3,900 rows, 3,900 customers, one purchase record each.
+`Dataset/shopping_behavior.csv`: the file supplied for this project (https://www.kaggle.com/datasets/wardabilal/customer-shopping-behaviour-analysis). 3,900 rows, 3,900 customers, one purchase record each.
 
 **Limits:** there are no order dates, costs or order history rows, so trends, growth and profit cannot be measured.
 
