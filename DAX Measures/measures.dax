@@ -1,0 +1,11 @@
+// Create each as a separate measure
+Total Sales = SUM(FactPurchases[Amount])
+Purchases = COUNTROWS(FactPurchases)
+Customers = DISTINCTCOUNT(FactPurchases[Customer ID])
+Avg Purchase = DIVIDE([Total Sales], [Purchases])
+Sales Share % = DIVIDE([Total Sales], CALCULATE([Total Sales], ALLSELECTED()))
+Avg Rating = AVERAGE(FactPurchases[Review Rating])
+Avg Previous Purchases = AVERAGE(FactPurchases[Previous Purchases])
+Subscription Rate % = DIVIDE(CALCULATE([Customers], DimCustomer[Subscription Status] = "Yes"), [Customers])
+Discount Rate % = DIVIDE(CALCULATE([Purchases], FactPurchases[Discount Applied] = "Yes"), [Purchases])
+Loyal Customer % = DIVIDE(CALCULATE([Customers], DimCustomer[Customer Segment] = "Loyal (26+)"), [Customers])

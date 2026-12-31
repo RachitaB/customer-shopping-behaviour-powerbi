@@ -1,0 +1,157 @@
+// Create each block as a separate measure. Needs measures.dax first.
+
+Headline =
+VAR _t = FILTER(ADDCOLUMNS(ALLSELECTED(DimProduct[Category]), "@v", [Total Sales]), NOT ISBLANK([@v]))
+VAR _two = TOPN(2, _t, [@v], DESC)
+VAR _names = CONCATENATEX(_two, DimProduct[Category], " and ", [@v], DESC)
+VAR _share = DIVIDE(SUMX(_two, [@v]), SUMX(_t, [@v]))
+RETURN SWITCH(TRUE(),
+    ISEMPTY(_t), "No purchases match this selection",
+    COUNTROWS(_t) <= 2, _names & ": " & FORMAT([Total Sales], "$#,0") & " in sales",
+    _names & " bring " & FORMAT(_share, "0%") & " of sales in this selection")
+
+Title Category =
+VAR _t = FILTER(ADDCOLUMNS(ALLSELECTED(DimProduct[Category]), "@v", [Total Sales]), NOT ISBLANK([@v]))
+VAR _name = MAXX(TOPN(1, _t, [@v], DESC, DimProduct[Category], ASC), DimProduct[Category])
+VAR _share = DIVIDE(MAXX(_t, [@v]), SUMX(_t, [@v]))
+RETURN SWITCH(TRUE(),
+    ISEMPTY(_t), "No data",
+    COUNTROWS(_t) = 1, "Showing " & _name & " only",
+    _name & " leads with " & FORMAT(_share, "0%"))
+
+Title Gender =
+VAR _t = FILTER(ADDCOLUMNS(ALLSELECTED(DimCustomer[Gender]), "@v", [Total Sales]), NOT ISBLANK([@v]))
+VAR _name = MAXX(TOPN(1, _t, [@v], DESC, DimCustomer[Gender], ASC), DimCustomer[Gender])
+VAR _share = DIVIDE(MAXX(_t, [@v]), SUMX(_t, [@v]))
+RETURN SWITCH(TRUE(),
+    ISEMPTY(_t), "No data",
+    COUNTROWS(_t) = 1, "Showing " & _name & " only",
+    _name & " leads with " & FORMAT(_share, "0%"))
+
+Title Season =
+VAR _t = FILTER(ADDCOLUMNS(ALLSELECTED(FactPurchases[Season]), "@v", [Total Sales]), NOT ISBLANK([@v]))
+VAR _name = MAXX(TOPN(1, _t, [@v], ASC, FactPurchases[Season], ASC), FactPurchases[Season])
+VAR _low = MINX(_t, [@v])
+VAR _high = MAXX(_t, [@v])
+RETURN SWITCH(TRUE(),
+    ISEMPTY(_t), "No data",
+    COUNTROWS(_t) = 1, "Showing " & _name & " only",
+    _low = _high, "Seasons are level",
+    _name & " is lowest, " & FORMAT(DIVIDE(_high - _low, _high), "0%") & " below the best")
+
+Title Age =
+VAR _t = FILTER(ADDCOLUMNS(ALLSELECTED(DimCustomer[Age Group]), "@v", [Total Sales]), NOT ISBLANK([@v]))
+VAR _name = MAXX(TOPN(1, _t, [@v], ASC, DimCustomer[Age Group], ASC), DimCustomer[Age Group])
+RETURN SWITCH(TRUE(),
+    ISEMPTY(_t), "No data",
+    COUNTROWS(_t) = 1, "Showing ages " & _name & " only",
+    "Ages " & _name & " contribute least")
+
+Title State =
+VAR _t = FILTER(ADDCOLUMNS(ALLSELECTED(DimLocation[Location]), "@v", [Total Sales]), NOT ISBLANK([@v]))
+VAR _name = MAXX(TOPN(1, _t, [@v], DESC, DimLocation[Location], ASC), DimLocation[Location])
+VAR _allStates =
+    CALCULATE(
+        [Total Sales],
+        REMOVEFILTERS(DimLocation),
+        REMOVEFILTERS(FactPurchases[Location])
+    )
+VAR _share = DIVIDE(MAXX(_t, [@v]), _allStates)
+RETURN SWITCH(TRUE(),
+    ISEMPTY(_t), "No data",
+    COUNTROWS(_t) = 1, "Showing " & _name & " only",
+    _name & " leads with " & FORMAT(_share, "0.0%") & " of sales")
+
+Title Segment =
+VAR _all = [Customers]
+VAR _loyal = CALCULATE([Customers], KEEPFILTERS(DimCustomer[Customer Segment] = "Loyal (26+)"))
+RETURN IF(ISBLANK(_all), "No data", FORMAT(DIVIDE(_loyal + 0, _all), "0%") & " of customers are loyal")
+
+Title Subscription =
+VAR _yes = CALCULATE([Avg Purchase], KEEPFILTERS(DimCustomer[Subscription Status] = "Yes"))
+VAR _no = CALCULATE([Avg Purchase], KEEPFILTERS(DimCustomer[Subscription Status] = "No"))
+VAR _gap = _yes - _no
+RETURN SWITCH(TRUE(),
+    ISBLANK(_yes) || ISBLANK(_no), "No comparison",
+    ABS(_gap) < 1, "Similar spend",
+    _gap > 0, "Members spend more",
+    "Members spend less")
+
+Note Discount =
+VAR _d = CALCULATE([Purchases], KEEPFILTERS(FactPurchases[Discount Applied] = "Yes"))
+VAR _male = CALCULATE([Purchases], KEEPFILTERS(FactPurchases[Discount Applied] = "Yes"), KEEPFILTERS(DimCustomer[Gender] = "Male"))
+RETURN SWITCH(TRUE(),
+    ISBLANK(_d), "no discounted purchases",
+    _d = _male, "of purchases, all by men",
+    "of purchases")
+
+Colour Category =
+VAR _current = [Total Sales]
+VAR _t = FILTER(ADDCOLUMNS(ALLSELECTED(DimProduct[Category]), "@v", [Total Sales]), NOT ISBLANK([@v]))
+VAR _rank = COUNTROWS(FILTER(_t, [@v] > _current)) + 1
+RETURN IF(_rank <= 2, "#1A8C99", "#C3D3DA")
+
+Colour Season =
+VAR _current = [Total Sales]
+VAR _t = FILTER(ADDCOLUMNS(ALLSELECTED(FactPurchases[Season]), "@v", [Total Sales]), NOT ISBLANK([@v]))
+RETURN SWITCH(TRUE(),
+    COUNTROWS(_t) > 1 && _current = MINX(_t, [@v]), "#EF8354",
+    _current = MAXX(_t, [@v]), "#1A8C99",
+    "#C3D3DA")
+
+Colour Age =
+VAR _current = [Total Sales]
+VAR _t = FILTER(ADDCOLUMNS(ALLSELECTED(DimCustomer[Age Group]), "@v", [Total Sales]), NOT ISBLANK([@v]))
+RETURN IF(COUNTROWS(_t) > 1 && _current = MINX(_t, [@v]), "#EF8354", "#1A8C99")
+
+Colour State =
+VAR _current = [Total Sales]
+VAR _t = FILTER(ADDCOLUMNS(ALLSELECTED(DimLocation[Location]), "@v", [Total Sales]), NOT ISBLANK([@v]))
+RETURN IF(_current = MAXX(_t, [@v]), "#1A8C99", "#C3D3DA")
+
+Colour Gender =
+VAR _current = [Total Sales]
+VAR _t = FILTER(ADDCOLUMNS(ALLSELECTED(DimCustomer[Gender]), "@v", [Total Sales]), NOT ISBLANK([@v]))
+RETURN IF(_current = MAXX(_t, [@v]), "#1A8C99", "#C3D3DA")
+
+Colour Segment =
+VAR _current = [Customers]
+VAR _t = FILTER(ADDCOLUMNS(ALLSELECTED(DimCustomer[Customer Segment]), "@v", [Customers]), NOT ISBLANK([@v]))
+RETURN IF(_current = MAXX(_t, [@v]), "#1A8C99", "#C3D3DA")
+
+Action 1 Text =
+VAR _count =
+    COUNTROWS(
+        FILTER(
+            ALL(FactPurchases),
+            RELATED(DimCustomer[Gender]) = "Female"
+                && (
+                    FactPurchases[Discount Applied] = "Yes"
+                        || RELATED(DimCustomer[Subscription Status]) = "Yes"
+                )
+        )
+    )
+RETURN
+    IF(
+        ISBLANK(_count),
+        "No female customer has a discount or subscription.",
+        FORMAT(_count, "#,0") & " female purchases have a discount or subscription."
+    )
+
+Action 2 Text =
+VAR _outer =
+    CALCULATE([Total Sales], REMOVEFILTERS(), DimProduct[Category] = "Outerwear")
+VAR _all =
+    CALCULATE([Total Sales], REMOVEFILTERS())
+RETURN
+    "Outerwear is only " & FORMAT(DIVIDE(_outer, _all), "0%") & " of sales."
+
+
+Action 3 Text =
+VAR _summer =
+    CALCULATE([Total Sales], REMOVEFILTERS(), FactPurchases[Season] = "Summer")
+VAR _fall =
+    CALCULATE([Total Sales], REMOVEFILTERS(), FactPurchases[Season] = "Fall")
+RETURN
+    "Summer trails Fall by " & FORMAT(DIVIDE(_fall - _summer, _fall), "0%") & "."
+
